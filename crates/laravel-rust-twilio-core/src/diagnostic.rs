@@ -25,6 +25,7 @@ const PEER_MESSAGES: &[&str] = &[
 ];
 
 const TRANSPORT_MESSAGES: &[&str] = &[
+    "Request URL rejected",
     "Connection refused",
     "Connection timed out",
     "Request timed out",

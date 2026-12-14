@@ -1,5 +1,5 @@
 /// Failure from PHP's `Twilio::sendMessage()` equivalent, such as [`Error::MissingFrom`].
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
     /// PHP's missing `InvalidConfigException` credentials.

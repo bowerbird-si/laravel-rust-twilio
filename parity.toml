@@ -32,7 +32,7 @@ count = 30
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
 
 # ------------------------------------------------------------------------------
@@ -191,6 +191,11 @@ tests = [
   "crates/laravel-rust-twilio-core/tests/security.rs::client_rejects_redirects_and_oversize_responses",
   "crates/laravel-rust-twilio-core/tests/security.rs::retry_after_accepts_only_one_bounded_delta",
   "crates/laravel-rust-twilio-core/tests/security.rs::diagnostics_fail_closed",
+  "crates/laravel-rust-twilio/tests/adapter.rs::transport_rejects_mismatched_destination",
+  "crates/laravel-rust-twilio/tests/adapter.rs::transport_rejects_redirect_without_following_or_reading_body",
+  "crates/laravel-rust-twilio/tests/adapter.rs::transport_sanitizes_errors_and_rejects_ambiguous_retry_after",
+  "crates/laravel-rust-twilio/tests/adapter.rs::transport_caps_the_stream_before_the_end_of_the_body",
+  "crates/laravel-rust-twilio/tests/adapter.rs::transport_bypasses_ambient_proxy_for_http_loopback",
 ]
 
 # ------------------------------------------------------------------------------
@@ -200,42 +205,75 @@ tests = [
 [[ability]]
 id = "channel.disabled"
 upstream = "TwilioChannel::send() returning without HTTP call or event when enabled=false"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "conformance/fixtures/channel.json#channel:disabled-skips",
+]
 
 [[ability]]
 id = "channel.routing"
 upstream = "TwilioChannel recipient resolution and alphanumeric sender capability flag"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "conformance/fixtures/channel.json#channel:route:class-precedence",
+  "conformance/fixtures/channel.json#channel:route:phone-number-and-alpha",
+]
 
 [[ability]]
 id = "channel.string_message"
 upstream = "TwilioChannel wrapping a plain string notification into TwilioSmsMessage"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "conformance/fixtures/channel.json#channel:send:string-auto-wrapped",
+]
 
 [[ability]]
 id = "channel.missing_receiver"
 upstream = "CouldNotSendNotification::invalidReceiver() dispatching NotificationFailed when no recipient is supplied"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "conformance/fixtures/channel.json#channel:error:missing-receiver",
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_reports_local_errors_and_applies_wildcard_after_dispatch",
+]
 
 [[ability]]
 id = "channel.failed_event_and_ignored_codes"
 upstream = "TwilioChannel dispatching NotificationFailed on error and suppressing rethrow for configured ignored_error_codes or '*'"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "conformance/fixtures/channel.json#channel:error:ignored-code-suppressed",
+  "conformance/fixtures/channel.json#channel:error:wildcard-ignored-suppressed",
+  "conformance/fixtures/channel.json#channel:error:non-ignored-rethrown",
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_reports_local_errors_and_applies_wildcard_after_dispatch",
+]
 
 [[ability]]
 id = "channel.framework_adaptation"
 upstream = "PHP resolves routeNotificationFor(TwilioChannel::class)/'twilio'/phone_number dynamically, inspects runtime class/canReceiveAlphanumericSender(), and returns CallInstance|MessageInstance|null"
 status = "diverged"
 core = false
-reason = "Laravel for Rust declares the `twilio` channel via `#[notification::channel]`, binds `Twilio` as a container singleton (instead of PHP's deferrable provider), resolves a typed `TwilioRoute` (recipient + optional alphanumeric-sender capability) before building a typed `TwilioEnvelope` (including `From<String>`), and `TwilioChannel::send()` returns `laravel::Result<()>`."
+reason = "Laravel for Rust registers a typed `twilio` channel and a Twilio singleton. The application resolves the recipient and sender capability in `Receives::route` and returns a `TwilioRoute`. Message builders and strings convert into `TwilioMessage`. The channel returns `laravel::Result<()>`."
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "crates/laravel-rust-twilio/tests/adapter.rs::typed_route_and_message_round_trip_for_queued_notifications",
+]
 
 [[ability]]
 id = "provider.registration"
 upstream = "Resolving the Twilio service singleton, TwilioConfig, and sending through the typed 'twilio' channel"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-twilio/tests/adapter.rs::provider_registers_service_and_checks_production_credentials",
+  "crates/laravel-rust-twilio/tests/adapter.rs::configuration_defaults_overrides_and_redacted_failures",
+]

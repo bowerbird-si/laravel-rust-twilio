@@ -22,6 +22,21 @@ pub struct SendResponse {
     pub raw_status_code: u16,
 }
 
+impl SendResponse {
+    /// A locally skipped delivery, like PHP's disabled channel returning early.
+    ///
+    /// An empty SID and HTTP status of zero mean no Twilio request was made.
+    #[must_use]
+    pub const fn skipped() -> Self {
+        Self {
+            sid: String::new(),
+            status: None,
+            account_sid: None,
+            raw_status_code: 0,
+        }
+    }
+}
+
 impl fmt::Debug for SendResponse {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SendResponse")

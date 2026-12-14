@@ -1,6 +1,7 @@
 use std::{collections::BTreeMap, fmt::Write as _};
 
-use url::form_urlencoded::Serializer;
+use serde::{Deserialize, Serialize};
+use url::form_urlencoded::{Serializer, parse};
 
 use crate::{CoreConfig, Error};
 
@@ -70,7 +71,8 @@ macro_rules! sms_builders {
 }
 
 /// SMS builder corresponding to PHP's `TwilioSmsMessage::create("Order ready")`.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TwilioSmsMessage {
     content: String,
     from: String,
@@ -80,6 +82,7 @@ pub struct TwilioSmsMessage {
     status_callback_method: String,
     application_sid: String,
     force_delivery: bool,
+    #[serde(skip_serializing_if = "nonfinite_price")]
     max_price: f64,
     provide_feedback: bool,
     validity_period: u64,
@@ -177,7 +180,8 @@ impl TwilioSmsMessage {
 }
 
 /// MMS builder corresponding to PHP's `TwilioMmsMessage::create("Receipt attached")`.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TwilioMmsMessage {
     sms: TwilioSmsMessage,
     media_url: String,
@@ -203,7 +207,8 @@ impl TwilioMmsMessage {
 }
 
 /// Content API builder corresponding to PHP's `new TwilioContentTemplateMessage`.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TwilioContentTemplateMessage {
     sms: TwilioSmsMessage,
     content_sid: String,
@@ -237,7 +242,8 @@ impl TwilioContentTemplateMessage {
 }
 
 /// Voice builder corresponding to PHP's `TwilioCallMessage::create()`.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TwilioCallMessage {
     content: String,
     from: String,
@@ -303,7 +309,7 @@ impl TwilioCallMessage {
 }
 
 /// Any message accepted by PHP's `Twilio::sendMessage()`, e.g. `TwilioMessage::from("Order ready")`.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum TwilioMessage {
     /// PHP's `TwilioSmsMessage`.
@@ -346,6 +352,18 @@ impl From<&str> for TwilioMessage {
 }
 
 impl TwilioMessage {
+    /// Prepares PHP SDK create parameters without sending. For example, an SMS returns
+    /// `("Messages.json", [("To", ...), ("Body", ...), ("From", ...)])`.
+    pub fn request_form(
+        &self,
+        config: &CoreConfig,
+        to: &str,
+        use_alphanumeric_sender: bool,
+    ) -> Result<(&'static str, FormFields), Error> {
+        let (resource, body) = self.encode(config, to, use_alphanumeric_sender)?;
+        Ok((resource, parse(&body).into_owned().collect()))
+    }
+
     pub(crate) fn encode(
         &self,
         config: &CoreConfig,
@@ -356,12 +374,12 @@ impl TwilioMessage {
         let resource = match self {
             Self::Sms(sms) => {
                 sms.write_form(&mut form, config, to, use_alpha)?;
-                "Messages"
+                "Messages.json"
             }
             Self::Mms(mms) => {
                 mms.sms.write_form(&mut form, config, to, use_alpha)?;
                 optional(&mut form, "MediaUrl", &mms.media_url);
-                "Messages"
+                "Messages.json"
             }
             Self::ContentTemplate(template) => {
                 template.sms.write_form(&mut form, config, to, use_alpha)?;
@@ -369,11 +387,11 @@ impl TwilioMessage {
                 if let Some(variables) = &template.content_variables {
                     form.append_pair("ContentVariables", &encode_variables(variables)?);
                 }
-                "Messages"
+                "Messages.json"
             }
             Self::Call(call) => {
                 call.write_form(&mut form, config, to)?;
-                "Calls"
+                "Calls.json"
             }
         };
         Ok((resource, form.finish().into_bytes()))
@@ -381,6 +399,11 @@ impl TwilioMessage {
 }
 
 type Form = Serializer<'static, String>;
+type FormFields = Vec<(String, String)>;
+
+fn nonfinite_price(price: &f64) -> bool {
+    !price.is_finite()
+}
 
 fn nonempty(value: &str) -> Option<&str> {
     (!value.is_empty()).then_some(value)

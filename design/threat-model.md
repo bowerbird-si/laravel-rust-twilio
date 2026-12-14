@@ -1,4 +1,4 @@
-# Twilio core threat model
+# Twilio threat model
 
 The application trusts its endpoint configuration and HTTP transport. Recipients, message data, peer
 headers, response bodies, and transport diagnostics may contain sensitive or attacker-controlled data.
@@ -39,3 +39,32 @@ values, and any copies of the Authorization header it makes.
 The caller authorizes the recipient, sender, and URLs sent as fields. Callback, media, and TwiML
 URLs may be fetched by Twilio and should come from trusted application data. An application controls
 where debug recipients point and which Twilio error codes it ignores.
+
+## Laravel adapter
+
+`TwilioConfig` reads credentials and endpoint overrides as strings before validating them. Credential
+and URL validation returns fixed error messages. The configuration and environment still hold
+ordinary strings, which are outside the zeroizing core wrappers. Configuration Debug reports
+whether credentials and a base URI override are present without showing their values. The provider
+rejects invalid supplied settings at boot and requires credentials when production delivery is enabled.
+
+The dedicated reqwest transport checks the URL against its bound endpoint before attaching Basic
+Auth. It marks Authorization as sensitive and relies on TLS certificate verification for HTTPS.
+The HTTP stack may hold its own copy of this header. Numeric HTTP loopback requests use a separate
+client with proxies disabled. HTTPS can use the process's trusted proxy configuration. Both clients
+disable redirects and automatic retries. The transport skips 3xx bodies, caps the streamed response
+at 1 MiB, and uses fixed diagnostics in place of reqwest errors. Invalid Retry-After occurrences
+remain visible to the core so a valid occurrence alongside an invalid one cannot produce a retry hint.
+
+`NotificationFailed` carries the resolved recipient and the sanitized typed error. It contains no
+request form, authorization, credentials, or raw response body. Debug omits the recipient and the
+error text. Listeners that read the recipient directly handle personal data. Queued notifications
+serialize routes and message fields, so the application's queue must protect their contents.
+
+`testing::fake(&app)` requires a testing environment. `fake_for(&service)` acts on the explicitly
+supplied service and is intended for isolated tests. Both intercept service sends while the guard is
+active and use the same recipient and form validation as live delivery. The fake records the outgoing
+form, including message contents and the effective recipient, so tests should use synthetic data.
+Recorded data omits endpoint addresses and authentication headers, and Debug omits recipients and
+message contents. Scripted failures preserve the error variant and code while withholding supplied
+diagnostic text. The low-level client returned by `Twilio::client()` uses the real transport.

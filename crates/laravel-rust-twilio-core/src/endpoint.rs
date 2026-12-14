@@ -71,7 +71,7 @@ impl Endpoint {
 
     pub(crate) fn request_url(&self, account_sid: &AccountSid, resource: &str) -> String {
         format!(
-            "{origin}{base}/2010-04-01/Accounts/{sid}/{resource}.json",
+            "{origin}{base}/2010-04-01/Accounts/{sid}/{resource}",
             origin = self.0.origin().ascii_serialization(),
             base = self.base_path(),
             sid = account_sid.as_str()

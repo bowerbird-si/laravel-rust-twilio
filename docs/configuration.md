@@ -1,0 +1,63 @@
+# Configuration
+
+Configure Twilio authentication modes, default senders, `debug_to` overrides, URL shortening, ignored Twilio error codes, custom base URIs, and HTTP timeouts with `TwilioConfig`.
+
+## Environment variables
+
+| Variable | Config field | Default | Purpose |
+| --- | --- | --- | --- |
+| `TWILIO_ENABLED` | `enabled` | `true` | Enables or disables delivery globally. |
+| `TWILIO_ACCOUNT_SID` | `account_sid` | `None` | Twilio Account SID (`AC` followed by 32 ASCII hex digits). |
+| `TWILIO_AUTH_TOKEN` | `auth_token` | `None` | Account Auth Token for Basic Auth (used when API Key fields are unset). |
+| `TWILIO_USERNAME` | `username` | `None` | API Key SID (`SK...`) for API Key Basic Auth (takes precedence over `auth_token`). |
+| `TWILIO_PASSWORD` | `password` | `None` | API Key Secret paired with `TWILIO_USERNAME`. |
+| `TWILIO_FROM` | `from` | `None` | Default sender phone number or `whatsapp:` address. |
+| `TWILIO_ALPHA_SENDER` | `alphanumeric_sender` | `None` | Default alphanumeric sender override when route opts in. |
+| `TWILIO_SMS_SERVICE_SID` | `sms_service_sid` | `None` | Default Messaging Service SID (`MG...`) for SMS-family messages. |
+| `TWILIO_DEBUG_TO` | `debug_to` | `None` | Redirects all recipients to one synthetic/staging destination. |
+| `TWILIO_SHORTEN_URLS` | `shorten_urls` | `false` | Emits `ShortenUrls=true` on `/Messages.json` requests. |
+| `TWILIO_IGNORED_ERROR_CODES` | `ignored_error_codes` | `21608,21211,21614,21408` | Comma-separated Twilio error codes or `*` suppressed after dispatching `NotificationFailed`. |
+| `TWILIO_BASE_URI` | `base_uri` | `https://api.twilio.com` | Base API URI (`https://` or numeric loopback `http://`). |
+| `TWILIO_TIMEOUT` | `timeout` | `30` seconds | Total per-request HTTP timeout. Must be greater than zero. |
+| `TWILIO_CONNECT_TIMEOUT` | `connect_timeout` | `10` seconds | TCP and TLS connect timeout. Must be greater than zero. |
+
+## Authentication precedence
+
+`TwilioConfig::credentials()` mirrors PHP's `TwilioProvider`:
+
+1. When `account_sid`, `username`, and `password` are all set, API Key Basic Auth (`username:password`) is selected even if `auth_token` is also present.
+2. Otherwise, when `account_sid` and `auth_token` are set, Auth Token Basic Auth (`account_sid:auth_token`) is selected.
+3. If none of the four fields are set, `credentials()` returns `Ok(None)`. Partial or malformed values return `ConfigError::IncompleteCredentials`, `ConfigError::AccountSid`, or `ConfigError::Credentials`.
+
+## Programmatic configuration
+
+Override any field in `Application::configure().with_config(...)`:
+
+```rust
+use std::time::Duration;
+
+use laravel::Application;
+use laravel_rust_twilio::{IgnoredErrorCodes, TwilioConfig, TwilioServiceProvider};
+
+let _builder = Application::configure()
+    .with_providers(|providers| {
+        providers.add(TwilioServiceProvider::new());
+    })
+    .with_config(|config, _env| {
+        let twilio = config.section_mut::<TwilioConfig>();
+        twilio.from = Some("+12025550100".into());
+        twilio.alphanumeric_sender = Some("ExampleApp".into());
+        twilio.shorten_urls = true;
+        twilio.ignored_error_codes = IgnoredErrorCodes::Codes(vec![21211, 21608]);
+        twilio.timeout = Duration::from_secs(15).into();
+        twilio.connect_timeout = Duration::from_secs(5).into();
+    });
+```
+
+## Boot validation
+
+`TwilioServiceProvider::boot()` resolves `Twilio` and runs `Twilio::check(production)`:
+
+- Invalid `TWILIO_BASE_URI`, zero timeouts, malformed `TWILIO_ACCOUNT_SID`, malformed authentication values, or partial credentials fail boot in every environment.
+- In production (`APP_ENV=production`) with `enabled = true`, missing credentials fail boot with `ConfigError::MissingCredentials`.
+- Outside production, or when `enabled = false`, the application boots without credentials and reports `Error::MissingConfig` only if live sending is attempted.

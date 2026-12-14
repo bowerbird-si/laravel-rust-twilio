@@ -1,12 +1,25 @@
-//! Rust port of laravel-notification-channels/twilio: twilio SMS, MMS, Content Template, and voice call notification channel.
+//! Rust port of laravel-notification-channels/twilio for SMS, MMS, Content Templates, and voice calls.
 //!
-//! Upstream: <https://github.com/laravel-notification-channels/twilio>
+//! Register [`TwilioServiceProvider`] to send via the [`Twilio`] service or [`TwilioChannel`].
+//! Use [`testing::fake`] in a Laravel test to inspect outgoing form parameters.
 //!
-//! ```
-//! assert_eq!(laravel_rust_twilio::version(), env!("CARGO_PKG_VERSION"));
-//! ```
+//! Community package, not affiliated with Laravel.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+mod channel;
+mod config;
+mod provider;
+mod service;
+pub mod testing;
+mod transport;
+
+pub use channel::{NotificationFailed, TwilioChannel, TwilioRoute, TwilioTarget};
+pub use config::{ConfigError, TwilioConfig};
+pub use laravel_rust_twilio_core::*;
+pub use provider::TwilioServiceProvider;
+pub use service::{Twilio, TwilioClient};
+pub use transport::TwilioTransport;
 
 /// The version of this crate.
 ///
