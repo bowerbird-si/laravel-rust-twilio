@@ -1,0 +1,26 @@
+[package]
+name = "laravel-rust-twilio-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-twilio-core = { path = "../crates/laravel-rust-twilio-core" }
+
+[[bin]]
+name = "endpoint_and_credentials"
+path = "fuzz_targets/endpoint_and_credentials.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "response_and_redact"
+path = "fuzz_targets/response_and_redact.rs"
+test = false
+doc = false
+bench = false

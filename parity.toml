@@ -5,37 +5,237 @@ schema = 1
 [upstream]
 package = "laravel-notification-channels/twilio"
 version = "4.2.0"
-commit = "31abf845e315dda8cd039bc433550d34df8df674"     # the full commit SHA of that release
+commit = "31abf845e315dda8cd039bc433550d34df8df674"
 license = "MIT"
 url = "https://github.com/laravel-notification-channels/twilio"
 
 [environment]
 # The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
+image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cbadecf3fdcea15e445b9d86e0f2fc8ab07ed17686de"
+php = "8.5"
 
 [environment.packages]
+"illuminate/events" = "13.46.0"
+"illuminate/notifications" = "13.46.0"
+"illuminate/queue" = "13.46.0"
+"illuminate/support" = "13.46.0"
 "laravel-notification-channels/twilio" = "4.2.0"
+"twilio/sdk" = "8.15.0"
 
 [regenerate]
-setup = "install-php-extensions @composer >/dev/null"
+setup = "install-php-extensions @composer mbstring >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 30
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-14
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ------------------------------------------------------------------------------
+# Configuration (TwilioConfig)
+# ------------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of laravel-notification-channels/twilio"
+id = "config.defaults"
+upstream = "TwilioConfig defaults (enabled=true, shorten_urls=false, ignored_error_codes, optional sender/debug fields)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::config_matches_php",
+  "conformance/fixtures/config.json#config:defaults",
+]
+
+[[ability]]
+id = "config.auth_modes"
+upstream = "TwilioConfig auth selection: username+password+account_sid (API key) taking precedence over account_sid+auth_token, and missing-config error"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::config_matches_php",
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/config.json#config:auth:token",
+  "conformance/fixtures/config.json#config:auth:username-password-precedence",
+  "conformance/fixtures/config.json#config:auth:missing-throws",
+  "conformance/fixtures/messages.json#sms:auth-api-key",
+]
+
+[[ability]]
+id = "config.ignored_error_codes"
+upstream = "TwilioConfig::isIgnoredErrorCode() matching explicit integer Twilio codes and '*' wildcard"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::config_matches_php",
+  "conformance/fixtures/config.json#config:ignored-error-codes",
+]
+
+[[ability]]
+id = "config.debug_to"
+upstream = "TwilioConfig::getDebugTo() overriding recipient phone number for SMS and voice calls"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#sms:debug-to-override",
+]
+
+# ------------------------------------------------------------------------------
+# Message builders (TwilioSmsMessage, TwilioMmsMessage, TwilioContentTemplateMessage, TwilioCallMessage)
+# ------------------------------------------------------------------------------
+
+[[ability]]
+id = "message.sms"
+upstream = "TwilioSmsMessage::create(), content trimming, all optional parameters, falsy omission, ShortenUrls, and POST /Messages.json wire form encoding"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#sms:basic-trimmed",
+  "conformance/fixtures/messages.json#sms:all-options",
+  "conformance/fixtures/messages.json#sms:falsy-options-omitted",
+]
+
+[[ability]]
+id = "message.sms_service_sid"
+upstream = "TwilioSmsMessage::messagingServiceSid() and config sms_service_sid fallback allowing send without 'from'"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#sms:messaging-service-sid-without-from",
+]
+
+[[ability]]
+id = "message.alphanumeric_sender"
+upstream = "TwilioSmsMessage::sender() and config alphanumeric_sender override when notifiable can receive alphanumeric sender"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#sms:message-alphanumeric-sender",
+  "conformance/fixtures/messages.json#sms:config-alphanumeric-sender-override",
+]
+
+[[ability]]
+id = "message.mms"
+upstream = "TwilioMmsMessage::create() and mediaUrl() extending SMS parameters"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#mms:basic",
+]
+
+[[ability]]
+id = "message.content_template"
+upstream = "TwilioContentTemplateMessage::create(), contentSid(), and JSON-encoded contentVariables()"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#content-template:basic",
+]
+
+[[ability]]
+id = "message.call"
+upstream = "TwilioCallMessage::create(), url(), method(), status(), fallbackUrl(), fallbackMethod(), statusCallback(), statusCallbackMethod(), and POST /Calls.json"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#call:all-options",
+  "conformance/fixtures/messages.json#call:url-setter-and-debug-to",
+]
+
+# ------------------------------------------------------------------------------
+# Twilio REST client and errors
+# ------------------------------------------------------------------------------
+
+[[ability]]
+id = "client.missing_from"
+upstream = "CouldNotSendNotification::missingFrom() when neither from nor messagingServiceSid is provided (or call has no from)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#sms:error:missing-from",
+  "conformance/fixtures/messages.json#call:error:missing-from",
+]
+
+[[ability]]
+id = "client.http_error"
+upstream = "Twilio REST API 4xx/5xx error decoding (status, Twilio numeric error code, allowlisted diagnostic, Retry-After)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "conformance/fixtures/messages.json#client:error:http-400-code-21211",
+  "conformance/fixtures/messages.json#client:error:http-401-code-20003",
+  "conformance/fixtures/messages.json#client:error:http-429-code-20429",
+]
+
+[[ability]]
+id = "client.communication_and_security"
+upstream = "Transport failures, 3xx redirect rejection, 1 MiB response cap, and fail-closed credential redaction"
+status = "diverged"
+core = false
+reason = "Rust replaces the PHP Twilio SDK HTTP client with a no-redirect, bounded-response transport that filters peer and transport error text through a fixed allowlist (`WITHHELD_DESCRIPTION`) and redacts Basic Auth credentials from Debug and errors."
+tests = [
+  "crates/laravel-rust-twilio-core/tests/security.rs::sid_is_one_strict_path_segment",
+  "crates/laravel-rust-twilio-core/tests/security.rs::credentials_are_redacted_and_zeroizing",
+  "crates/laravel-rust-twilio-core/tests/security.rs::endpoints_require_safe_syntax_and_exact_routing",
+  "crates/laravel-rust-twilio-core/tests/security.rs::client_rejects_redirects_and_oversize_responses",
+  "crates/laravel-rust-twilio-core/tests/security.rs::retry_after_accepts_only_one_bounded_delta",
+  "crates/laravel-rust-twilio-core/tests/security.rs::diagnostics_fail_closed",
+]
+
+# ------------------------------------------------------------------------------
+# Notification channel and service provider
+# ------------------------------------------------------------------------------
+
+[[ability]]
+id = "channel.disabled"
+upstream = "TwilioChannel::send() returning without HTTP call or event when enabled=false"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.routing"
+upstream = "TwilioChannel recipient resolution and alphanumeric sender capability flag"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.string_message"
+upstream = "TwilioChannel wrapping a plain string notification into TwilioSmsMessage"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.missing_receiver"
+upstream = "CouldNotSendNotification::invalidReceiver() dispatching NotificationFailed when no recipient is supplied"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.failed_event_and_ignored_codes"
+upstream = "TwilioChannel dispatching NotificationFailed on error and suppressing rethrow for configured ignored_error_codes or '*'"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.framework_adaptation"
+upstream = "PHP resolves routeNotificationFor(TwilioChannel::class)/'twilio'/phone_number dynamically, inspects runtime class/canReceiveAlphanumericSender(), and returns CallInstance|MessageInstance|null"
+status = "diverged"
+core = false
+reason = "Laravel for Rust declares the `twilio` channel via `#[notification::channel]`, binds `Twilio` as a container singleton (instead of PHP's deferrable provider), resolves a typed `TwilioRoute` (recipient + optional alphanumeric-sender capability) before building a typed `TwilioEnvelope` (including `From<String>`), and `TwilioChannel::send()` returns `laravel::Result<()>`."
+
+[[ability]]
+id = "provider.registration"
+upstream = "Resolving the Twilio service singleton, TwilioConfig, and sending through the typed 'twilio' channel"
 status = "planned"
 core = true

@@ -1,0 +1,77 @@
+{
+    "cases": [
+        {
+            "id": "config:defaults",
+            "ability": "config.defaults",
+            "input": {},
+            "expected": {
+                "enabled": true,
+                "using_username_password_auth": false,
+                "using_token_auth": false,
+                "shorten_urls": false,
+                "ignored_error_codes": [],
+                "from": null,
+                "alphanumeric_sender": null,
+                "service_sid": null,
+                "debug_to": null
+            }
+        },
+        {
+            "id": "config:auth:token",
+            "ability": "config.auth_modes",
+            "input": {
+                "mode": "token"
+            },
+            "expected": {
+                "using_username_password_auth": false,
+                "using_token_auth": true
+            }
+        },
+        {
+            "id": "config:auth:username-password-precedence",
+            "ability": "config.auth_modes",
+            "input": {
+                "mode": "username_password_and_token"
+            },
+            "expected": {
+                "using_username_password_auth": true,
+                "using_token_auth": true
+            }
+        },
+        {
+            "id": "config:auth:missing-throws",
+            "ability": "config.auth_modes",
+            "input": {
+                "mode": "missing"
+            },
+            "expected": {
+                "ok": false,
+                "exception": "NotificationChannels\\Twilio\\Exceptions\\InvalidConfigException",
+                "code": 0,
+                "message": "Missing config. You must set either the username & password or SID and auth token"
+            }
+        },
+        {
+            "id": "config:ignored-error-codes",
+            "ability": "config.ignored_error_codes",
+            "input": {
+                "codes": [
+                    21211,
+                    21608,
+                    20003
+                ]
+            },
+            "expected": {
+                "specific": {
+                    "21211": true,
+                    "21608": true,
+                    "20003": false
+                },
+                "wildcard": {
+                    "21211": true,
+                    "20003": true
+                }
+            }
+        }
+    ]
+}

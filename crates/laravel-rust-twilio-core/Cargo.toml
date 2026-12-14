@@ -1,0 +1,30 @@
+[package]
+name = "laravel-rust-twilio-core"
+description = "Rust port of laravel-notification-channels/twilio: framework-free Twilio SMS, MMS, Content Template, and voice call builders and REST client. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-twilio-core"
+readme = "README.md"
+keywords = ["laravel", "twilio", "sms", "voice", "notifications"]
+categories = ["web-programming"]
+include = ["src/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subtle = "2"
+thiserror = "2"
+url = "2"
+zeroize = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints]
+workspace = true

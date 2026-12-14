@@ -1,0 +1,489 @@
+{
+    "cases": [
+        {
+            "id": "sms:basic-trimmed",
+            "ability": "message.sms",
+            "input": {
+                "content": "  Hello from Twilio  ",
+                "to": "+12025550101"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Hello from Twilio",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:all-options",
+            "ability": "message.sms",
+            "input": {
+                "scenario": "all_options"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "AddressRetention": "obfuscate",
+                            "ApplicationSid": "AP00000000000000000000000000000001",
+                            "Attempt": 2,
+                            "Body": "Deployment ready",
+                            "ContentRetention": "discard",
+                            "ForceDelivery": "true",
+                            "From": "+12025550110",
+                            "MaxPrice": 0.05,
+                            "MessagingServiceSid": "MG00000000000000000000000000000001",
+                            "PersistentAction": [
+                                "geo:37.787890,-122.391664|Office"
+                            ],
+                            "ProvideFeedback": "true",
+                            "RiskCheck": "disable",
+                            "ScheduleType": "fixed",
+                            "SendAsMms": "true",
+                            "SendAt": "2026-12-15T12:00:00Z",
+                            "ShortenUrls": "true",
+                            "SmartEncoded": "true",
+                            "StatusCallback": "https://example.test/callbacks/sms",
+                            "To": "+12025550101",
+                            "ValidityPeriod": 120
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:falsy-options-omitted",
+            "ability": "message.sms",
+            "input": {
+                "scenario": "falsy_options"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Falsy options",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:messaging-service-sid-without-from",
+            "ability": "message.sms_service_sid",
+            "input": {
+                "sms_service_sid": "MG00000000000000000000000000000001",
+                "from": null
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Service SID only",
+                            "MessagingServiceSid": "MG00000000000000000000000000000001",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:message-alphanumeric-sender",
+            "ability": "message.alphanumeric_sender",
+            "input": {
+                "sender": "ExampleApp"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Alpha sender",
+                            "From": "ExampleApp",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:config-alphanumeric-sender-override",
+            "ability": "message.alphanumeric_sender",
+            "input": {
+                "config_alpha": "ExampleApp",
+                "use_alphanumeric_sender": true
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Config alpha",
+                            "From": "ExampleApp",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:error:missing-from",
+            "ability": "client.missing_from",
+            "input": {
+                "from": null,
+                "sms_service_sid": null
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\Twilio\\Exceptions\\CouldNotSendNotification",
+                    "code": 0,
+                    "message": "Notification was not sent. Missing `from` number."
+                },
+                "requests": []
+            }
+        },
+        {
+            "id": "sms:debug-to-override",
+            "ability": "config.debug_to",
+            "input": {
+                "to": "+12025550101",
+                "debug_to": "+12025550199"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Debug redirect",
+                            "From": "+12025550100",
+                            "To": "+12025550199"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "sms:auth-api-key",
+            "ability": "config.auth_modes",
+            "input": {
+                "auth": "api_key"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "SK00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-API-SECRET-0001",
+                        "data": {
+                            "Body": "API key auth",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "mms:basic",
+            "ability": "message.mms",
+            "input": {
+                "content": "Receipt attached",
+                "mediaUrl": "https://example.test/media/receipt.png"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Receipt attached",
+                            "From": "+12025550100",
+                            "MediaUrl": "https://example.test/media/receipt.png",
+                            "StatusCallback": "https://example.test/callbacks/mms",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "content-template:basic",
+            "ability": "message.content_template",
+            "input": {
+                "contentSid": "HX00000000000000000000000000000001",
+                "contentVariables": {
+                    "1": "Jane Van Placeholder",
+                    "2": "Order #42"
+                }
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "",
+                            "ContentSid": "HX00000000000000000000000000000001",
+                            "ContentVariables": "{\"1\":\"Jane Van Placeholder\",\"2\":\"Order #42\"}",
+                            "From": "whatsapp:+12025550100",
+                            "To": "whatsapp:+12025550102"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "call:all-options",
+            "ability": "message.call",
+            "input": {
+                "url": "  https://example.test/twiml/welcome  "
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "CA00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Calls.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "FallbackMethod": "POST",
+                            "FallbackUrl": "https://example.test/twiml/fallback",
+                            "From": "+12025550112",
+                            "Method": "GET",
+                            "StatusCallback": "https://example.test/callbacks/call",
+                            "StatusCallbackMethod": "PUT",
+                            "To": "+12025550101",
+                            "Url": "https://example.test/twiml/welcome"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "call:url-setter-and-debug-to",
+            "ability": "message.call",
+            "input": {
+                "url": "https://example.test/twiml/alert",
+                "debug_to": "+12025550199"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "CA00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Calls.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "From": "+12025550100",
+                            "To": "+12025550199",
+                            "Url": "https://example.test/twiml/alert"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "call:error:missing-from",
+            "ability": "client.missing_from",
+            "input": {
+                "from": null
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\Twilio\\Exceptions\\CouldNotSendNotification",
+                    "code": 0,
+                    "message": "Notification was not sent. Missing `from` number."
+                },
+                "requests": []
+            }
+        },
+        {
+            "id": "client:error:http-400-code-21211",
+            "ability": "client.http_error",
+            "input": {
+                "status": 400,
+                "code": 21211
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "Twilio\\Exceptions\\RestException",
+                    "status": 400,
+                    "code": 21211,
+                    "message": "[HTTP 400] Unable to create record: The 'To' number +12025550101 is not a valid phone number."
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Invalid target",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:http-401-code-20003",
+            "ability": "client.http_error",
+            "input": {
+                "status": 401,
+                "code": 20003
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "Twilio\\Exceptions\\RestException",
+                    "status": 401,
+                    "code": 20003,
+                    "message": "[HTTP 401] Unable to create record: Authenticate"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Bad creds",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:http-429-code-20429",
+            "ability": "client.http_error",
+            "input": {
+                "status": 429,
+                "code": 20429
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "Twilio\\Exceptions\\RestException",
+                    "status": 429,
+                    "code": 20429,
+                    "message": "[HTTP 429] Unable to create record: Too Many Requests"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Rate limited",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}

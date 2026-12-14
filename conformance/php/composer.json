@@ -8,6 +8,7 @@
         "laravel-notification-channels/twilio": "4.2.0"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "platform-check": false
     }
 }

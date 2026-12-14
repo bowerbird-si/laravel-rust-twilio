@@ -1,0 +1,18 @@
+{
+    "php": "8.5",
+    "generator": "conformance/php/generate.php",
+    "packages": {
+        "illuminate/events": "13.46.0",
+        "illuminate/notifications": "13.46.0",
+        "illuminate/queue": "13.46.0",
+        "illuminate/support": "13.46.0",
+        "laravel-notification-channels/twilio": "4.2.0",
+        "twilio/sdk": "8.15.0"
+    },
+    "cases": 30,
+    "files": [
+        "config.json",
+        "messages.json",
+        "channel.json"
+    ]
+}

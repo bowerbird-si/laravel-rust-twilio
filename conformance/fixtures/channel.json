@@ -1,0 +1,240 @@
+{
+    "cases": [
+        {
+            "id": "channel:disabled-skips",
+            "ability": "channel.disabled",
+            "input": {
+                "enabled": false
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": null,
+                    "skipped": true
+                },
+                "events": [],
+                "requests": []
+            }
+        },
+        {
+            "id": "channel:route:class-precedence",
+            "ability": "channel.routing",
+            "input": {
+                "class_route": "+12025550120",
+                "twilio_route": "+12025550121",
+                "phone_number": "+12025550122"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "events": [],
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Class route",
+                            "From": "+12025550100",
+                            "To": "+12025550120"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:send:string-auto-wrapped",
+            "ability": "channel.string_message",
+            "input": {
+                "twilio_route": "+12025550101",
+                "message": "Plain string SMS"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "events": [],
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Plain string SMS",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:route:phone-number-and-alpha",
+            "ability": "channel.routing",
+            "input": {
+                "phone_number": "+12025550123",
+                "can_receive_alpha": true
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": "SM00000000000000000000000000000001",
+                    "skipped": false
+                },
+                "events": [],
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Phone attr + alpha",
+                            "From": "ExampleApp",
+                            "To": "+12025550123"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:error:missing-receiver",
+            "ability": "channel.missing_receiver",
+            "input": {
+                "receiver": null
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\Twilio\\Exceptions\\CouldNotSendNotification",
+                    "code": 0,
+                    "message": "The notifiable did not have a receiving phone number. Add a routeNotificationForTwilio\n            method or a phone_number attribute to your notifiable."
+                },
+                "events": [
+                    {
+                        "channel": "twilio",
+                        "code": 0
+                    }
+                ],
+                "requests": []
+            }
+        },
+        {
+            "id": "channel:error:ignored-code-suppressed",
+            "ability": "channel.failed_event_and_ignored_codes",
+            "input": {
+                "ignored_error_codes": [
+                    21211
+                ],
+                "api_code": 21211
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": null,
+                    "skipped": true
+                },
+                "events": [
+                    {
+                        "channel": "twilio",
+                        "code": 21211
+                    }
+                ],
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Ignored error",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:error:wildcard-ignored-suppressed",
+            "ability": "channel.failed_event_and_ignored_codes",
+            "input": {
+                "ignored_error_codes": [
+                    "*"
+                ],
+                "api_code": 20003
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "sid": null,
+                    "skipped": true
+                },
+                "events": [
+                    {
+                        "channel": "twilio",
+                        "code": 20003
+                    }
+                ],
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Wildcard ignored",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:error:non-ignored-rethrown",
+            "ability": "channel.failed_event_and_ignored_codes",
+            "input": {
+                "ignored_error_codes": [
+                    21211
+                ],
+                "api_code": 20003
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "Twilio\\Exceptions\\RestException",
+                    "status": 401,
+                    "code": 20003,
+                    "message": "[HTTP 401] Unable to create record: Authenticate"
+                },
+                "events": [
+                    {
+                        "channel": "twilio",
+                        "code": 20003
+                    }
+                ],
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json",
+                        "auth_user": "AC00000000000000000000000000000001",
+                        "auth_password": "SYNTHETIC-TWILIO-AUTH-TOKEN-0001",
+                        "data": {
+                            "Body": "Rethrown error",
+                            "From": "+12025550100",
+                            "To": "+12025550101"
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}
