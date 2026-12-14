@@ -29,6 +29,7 @@ const TRANSPORT: &[&str] = &[
     "Unexpected transport failure",
     "Connection to Twilio failed",
     "Failed reading Twilio response body",
+    "Request URL rejected",
 ];
 
 fn overlaps(phrase: &str, secret: &str) -> bool {

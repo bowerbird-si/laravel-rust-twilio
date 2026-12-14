@@ -62,8 +62,8 @@ fn config_matches_php() {
                         "service_sid": config.sms_service_sid,
                         "debug_to": config.debug_to,
                         "ignored_error_codes": codes,
-                        "using_username_password_auth": matches!(credentials(false, false), Ok(AuthCredentials::ApiKey { .. })),
-                        "using_token_auth": matches!(credentials(false, false), Ok(AuthCredentials::AuthToken { .. })),
+                        "using_username_password_auth": credentials(false, false).is_ok_and(|c| c.is_api_key()),
+                        "using_token_auth": credentials(false, false).is_ok_and(|c| c.is_auth_token()),
                     }),
                     case.expected,
                     "{id}"
@@ -78,17 +78,13 @@ fn config_matches_php() {
                 let key = case.input["mode"] == "username_password_and_token";
                 assert_eq!(
                     json!({
-                        "using_username_password_auth": matches!(credentials(false, key), Ok(AuthCredentials::ApiKey { .. })),
-                        "using_token_auth": matches!(credentials(token, false), Ok(AuthCredentials::AuthToken { .. })),
+                        "using_username_password_auth": credentials(false, key).is_ok_and(|c| c.is_api_key()),
+                        "using_token_auth": credentials(token, false).is_ok_and(|c| c.is_auth_token()),
                     }),
                     case.expected,
                     "{id}"
                 );
-                assert_eq!(
-                    matches!(credentials(token, key), Ok(AuthCredentials::ApiKey { .. })),
-                    key,
-                    "{id}"
-                );
+                assert_eq!(credentials(token, key).is_ok_and(|c| c.is_api_key()), key, "{id}");
             }
             "config:auth:missing-throws" => {
                 assert_eq!(case.expected["ok"], false, "{id}");

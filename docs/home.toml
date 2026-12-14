@@ -4,7 +4,7 @@ install = 'laravel-rust-twilio = { git = "https://github.com/bowerbird-si/larave
 
 [[feature]]
 title = "SMS, MMS, Content Templates, and voice"
-text = "TwilioSmsMessage, TwilioMmsMessage, TwilioContentTemplateMessage, and TwilioCallMessage match PHP 4.2.0 and twilio/sdk 8.15.0 form encoding."
+text = "TwilioSmsMessage, TwilioMmsMessage, TwilioContentTemplateMessage, and TwilioCallMessage match PHP 4.2.0 and twilio/sdk 8.15.0 decoded form fields."
 
 [[feature]]
 title = "Auth Token and API Key Basic Auth"

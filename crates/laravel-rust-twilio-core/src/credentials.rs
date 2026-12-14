@@ -77,25 +77,18 @@ impl fmt::Debug for SecretString {
 }
 
 /// Validated credentials for PHP's `TwilioService`, selected via [`Self::from_config`].
-#[non_exhaustive]
 #[derive(Clone, PartialEq, Eq)]
-pub enum AuthCredentials {
-    /// PHP's SID and Auth Token mode.
-    #[non_exhaustive]
+pub struct AuthCredentials(AuthCredentialsKind);
+
+#[derive(Clone, PartialEq, Eq)]
+enum AuthCredentialsKind {
     AuthToken {
-        /// PHP's `account_sid` setting, also the Basic Auth username.
         account_sid: AccountSid,
-        /// PHP's `auth_token` setting.
         auth_token: SecretString,
     },
-    /// PHP's username and password mode.
-    #[non_exhaustive]
     ApiKey {
-        /// PHP's `account_sid` for the request path.
         account_sid: AccountSid,
-        /// PHP's `username`, typically an API Key SID.
         username: SecretString,
-        /// PHP's `password`, typically an API Key Secret.
         password: SecretString,
     },
 }
@@ -104,10 +97,10 @@ impl AuthCredentials {
     /// Uses PHP's token mode, e.g. `AuthCredentials::auth_token(sid, token)`.
     #[must_use]
     pub const fn auth_token(account_sid: AccountSid, auth_token: SecretString) -> Self {
-        Self::AuthToken {
+        Self(AuthCredentialsKind::AuthToken {
             account_sid,
             auth_token,
-        }
+        })
     }
 
     /// Uses PHP's API key mode and rejects the RFC 7617 username separator.
@@ -119,11 +112,11 @@ impl AuthCredentials {
         if username.expose_secret().contains(':') {
             return Err(Error::InvalidCredentials("Basic Auth username contains a colon"));
         }
-        Ok(Self::ApiKey {
+        Ok(Self(AuthCredentialsKind::ApiKey {
             account_sid,
             username,
             password,
-        })
+        }))
     }
 
     /// Selects PHP's API key mode when both key fields are set, falling back to token auth.
@@ -145,18 +138,31 @@ impl AuthCredentials {
     /// Returns PHP's `TwilioConfig::getAccountSid()` for the validated request path.
     #[must_use]
     pub const fn account_sid(&self) -> &AccountSid {
-        match self {
-            Self::AuthToken { account_sid, .. } | Self::ApiKey { account_sid, .. } => account_sid,
+        match &self.0 {
+            AuthCredentialsKind::AuthToken { account_sid, .. }
+            | AuthCredentialsKind::ApiKey { account_sid, .. } => account_sid,
         }
     }
 
+    /// Reports whether PHP's API key (`username`/`password`) authentication mode is active.
+    #[must_use]
+    pub const fn is_api_key(&self) -> bool {
+        matches!(self.0, AuthCredentialsKind::ApiKey { .. })
+    }
+
+    /// Reports whether PHP's Account SID and Auth Token authentication mode is active.
+    #[must_use]
+    pub const fn is_auth_token(&self) -> bool {
+        matches!(self.0, AuthCredentialsKind::AuthToken { .. })
+    }
+
     pub(crate) fn basic_parts(&self) -> (&str, &str) {
-        match self {
-            Self::AuthToken {
+        match &self.0 {
+            AuthCredentialsKind::AuthToken {
                 account_sid,
                 auth_token,
             } => (account_sid.as_str(), auth_token.expose_secret()),
-            Self::ApiKey {
+            AuthCredentialsKind::ApiKey {
                 username, password, ..
             } => (username.expose_secret(), password.expose_secret()),
         }
@@ -170,10 +176,15 @@ impl AuthCredentials {
         credentials.push(':');
         credentials.push_str(password);
 
-        let mut header = Zeroizing::new(String::with_capacity(6 + size.div_ceil(3) * 4));
-        header.push_str("Basic ");
-        STANDARD.encode_string(credentials.as_bytes(), &mut header);
-        header
+        let encoded_len = size.div_ceil(3) * 4;
+        let mut encoded = Zeroizing::new(vec![0u8; 6 + encoded_len]);
+        encoded[..6].copy_from_slice(b"Basic ");
+        let written = STANDARD
+            .encode_slice(credentials.as_bytes(), &mut encoded[6..])
+            .unwrap_or(0);
+        encoded.truncate(6 + written);
+        let text = String::from_utf8(std::mem::take(&mut *encoded)).unwrap_or_default();
+        Zeroizing::new(text)
     }
 }
 

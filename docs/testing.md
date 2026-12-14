@@ -4,7 +4,7 @@ Intercept Twilio SMS, MMS, Content Template, and voice call sends in tests with 
 
 ## Intercept sends in a Laravel test
 
-`testing::fake(&app)` installs a scoped test double on the `Twilio` container singleton and removes it automatically when the `TwilioFake` guard drops.
+`testing::fake(&app)` installs a scoped test double on the `Twilio` container singleton and restores the previous fake guard (or the live transport when no outer guard remains) when the `TwilioFake` guard drops.
 
 ```rust
 use laravel::{Application, config::Env};

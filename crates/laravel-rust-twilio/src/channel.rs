@@ -16,7 +16,7 @@ use crate::{Error, Twilio, TwilioMessage};
 /// let route = TwilioRoute::to("+12025550101").with_alphanumeric_sender(true);
 /// assert!(route.alphanumeric_sender);
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TwilioRoute {
     /// The resolved phone number or `whatsapp:` address.
@@ -24,6 +24,15 @@ pub struct TwilioRoute {
     /// PHP's `canReceiveAlphanumericSender()` flag.
     #[serde(default)]
     pub alphanumeric_sender: bool,
+}
+
+impl fmt::Debug for TwilioRoute {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TwilioRoute")
+            .field("has_recipient", &self.to.is_some())
+            .field("alphanumeric_sender", &self.alphanumeric_sender)
+            .finish()
+    }
 }
 
 impl TwilioRoute {

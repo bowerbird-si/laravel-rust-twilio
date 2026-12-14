@@ -1,6 +1,6 @@
 # Messages
 
-Build SMS, MMS, WhatsApp Content Template, and programmable voice call payloads matching the exact form-encoded requests emitted by `laravel-notification-channels/twilio` 4.2.0 and `twilio/sdk` 8.15.0.
+Build SMS, MMS, WhatsApp Content Template, and programmable voice call payloads matching the decoded form fields emitted by `laravel-notification-channels/twilio` 4.2.0 and `twilio/sdk` 8.15.0.
 
 ## Message types
 

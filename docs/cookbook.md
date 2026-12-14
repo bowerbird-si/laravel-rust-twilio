@@ -81,17 +81,24 @@ async fn notify_customer() -> laravel::Result<()> {
 **Goal:** Observe delivery failures via `NotificationFailed` while suppressing expected recipient errors like `21211` (invalid phone number).
 
 ```rust
-use laravel::event;
-use laravel_rust_twilio::NotificationFailed;
+use laravel::{Application, event::Event};
+use laravel_rust_twilio::{NotificationFailed, TwilioServiceProvider};
 
-fn register_failure_listener() {
-    event::listen::<NotificationFailed>(|failed| async move {
-        if let Some(code) = failed.twilio_code() {
-            // Inspect Twilio error code without logging credentials or raw peer bodies.
-            let _ = code;
-        }
-        Ok(())
-    });
+async fn record_failure(failed: Event<NotificationFailed>) {
+    if let Some(code) = failed.twilio_code() {
+        // Inspect Twilio error code without logging credentials or raw peer bodies.
+        let _ = code;
+    }
+}
+
+fn configure_failure_listener() {
+    let _builder = Application::configure()
+        .with_providers(|providers| {
+            providers.add(TwilioServiceProvider::new());
+        })
+        .with_events(|events, _| {
+            events.listen(record_failure);
+        });
 }
 ```
 

@@ -24,7 +24,7 @@ pub type TwilioClient = Client<TwilioTransport>;
 pub struct Twilio {
     config: Arc<CoreConfig>,
     client: Arc<Result<Option<TwilioClient>, ConfigError>>,
-    pub(crate) fake: Arc<Mutex<Option<Arc<FakeState>>>>,
+    pub(crate) fakes: Arc<Mutex<Vec<Arc<FakeState>>>>,
 }
 
 impl Twilio {
@@ -44,7 +44,7 @@ impl Twilio {
         Self {
             config: Arc::new(core),
             client: Arc::new(client),
-            fake: Arc::default(),
+            fakes: Arc::default(),
         }
     }
 
@@ -125,7 +125,12 @@ impl Twilio {
         if let Some(error) = self.config_error() {
             return Err(delivery_error(error));
         }
-        let fake = self.fake.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let fake = self
+            .fakes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .last()
+            .cloned();
         if let Some(fake) = fake {
             return fake.send(message, &self.config, to, use_alphanumeric_sender);
         }

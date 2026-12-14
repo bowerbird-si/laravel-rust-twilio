@@ -99,13 +99,8 @@ impl fmt::Debug for TwilioFake {
 
 impl Drop for TwilioFake {
     fn drop(&mut self) {
-        let mut current = self.service.fake.lock().unwrap_or_else(PoisonError::into_inner);
-        if current
-            .as_ref()
-            .is_some_and(|state| Arc::ptr_eq(state, &self.state))
-        {
-            *current = None;
-        }
+        let mut fakes = self.service.fakes.lock().unwrap_or_else(PoisonError::into_inner);
+        fakes.retain(|state| !Arc::ptr_eq(state, &self.state));
     }
 }
 
@@ -198,11 +193,16 @@ pub async fn fake(app: &Application) -> laravel::Result<TwilioFake> {
 
 /// Fakes PHP's send equivalent on an explicit service instance.
 ///
-/// The new guard replaces any earlier fake for this service. Keep the guard alive while sending.
+/// While active, this guard intercepts sends for `service`; dropping it restores any previous
+/// active fake guard (or the live transport when no outer guard remains).
 #[must_use]
 pub fn fake_for(service: &Twilio) -> TwilioFake {
     let state = Arc::new(FakeState::default());
-    *service.fake.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::clone(&state));
+    service
+        .fakes
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push(Arc::clone(&state));
     TwilioFake {
         service: service.clone(),
         state,

@@ -81,6 +81,7 @@ core = true
 tests = [
   "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
   "conformance/fixtures/messages.json#sms:debug-to-override",
+  "conformance/fixtures/messages.json#call:url-setter-and-debug-to",
 ]
 
 # ------------------------------------------------------------------------------
@@ -89,7 +90,7 @@ tests = [
 
 [[ability]]
 id = "message.sms"
-upstream = "TwilioSmsMessage::create(), content trimming, all optional parameters, falsy omission, ShortenUrls, and POST /Messages.json wire form encoding"
+upstream = "TwilioSmsMessage::create(), content trimming, all optional parameters, falsy omission, ShortenUrls, and POST /Messages.json decoded form fields"
 status = "covered"
 core = true
 tests = [
@@ -106,6 +107,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::repeated_values_and_empty_debug_destination",
   "conformance/fixtures/messages.json#sms:messaging-service-sid-without-from",
 ]
 
@@ -122,7 +124,7 @@ tests = [
 
 [[ability]]
 id = "message.mms"
-upstream = "TwilioMmsMessage::create() and mediaUrl() extending SMS parameters"
+upstream = "TwilioMmsMessage::create() and mediaUrl() extending SMS decoded form fields"
 status = "covered"
 core = true
 tests = [
@@ -132,7 +134,7 @@ tests = [
 
 [[ability]]
 id = "message.content_template"
-upstream = "TwilioContentTemplateMessage::create(), contentSid(), and JSON-encoded contentVariables()"
+upstream = "TwilioContentTemplateMessage::create(), contentSid(), and JSON-encoded string-map contentVariables()"
 status = "covered"
 core = true
 tests = [
@@ -142,13 +144,24 @@ tests = [
 
 [[ability]]
 id = "message.call"
-upstream = "TwilioCallMessage::create(), url(), method(), status(), fallbackUrl(), fallbackMethod(), statusCallback(), statusCallbackMethod(), and POST /Calls.json"
+upstream = "TwilioCallMessage::create(), url(), method(), status(), fallbackUrl(), fallbackMethod(), statusCallback(), statusCallbackMethod(), and POST /Calls.json decoded form fields"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
   "conformance/fixtures/messages.json#call:all-options",
   "conformance/fixtures/messages.json#call:url-setter-and-debug-to",
+]
+
+[[ability]]
+id = "message.encoding_and_templates"
+upstream = "PHP SDK raw percent-encoding nuances, typed/nested Content Template variables in insertion order, unset template variable property error, and PHP truthiness on sender '0'"
+status = "diverged"
+core = false
+reason = "Conformance tests compare decoded form fields (Rust uses standard `application/x-www-form-urlencoded` percent-encoding rather than PHP SDK's `rawurlencode` tilde/asterisk variant); `TwilioContentTemplateMessage::content_variables` takes a sorted `BTreeMap<String, String>` and omits unset variables instead of throwing on an uninitialized PHP property; and Rust treats a configured sender of `'0'` as non-empty rather than PHP-falsy."
+tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::repeated_values_and_empty_debug_destination",
 ]
 
 # ------------------------------------------------------------------------------
@@ -168,11 +181,13 @@ tests = [
 
 [[ability]]
 id = "client.http_error"
-upstream = "Twilio REST API 4xx/5xx error decoding (status, Twilio numeric error code, allowlisted diagnostic, Retry-After)"
+upstream = "Twilio REST API 4xx/5xx error decoding (status, Twilio numeric error code, allowlisted diagnostic, and bounded Retry-After)"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
+  "crates/laravel-rust-twilio-core/tests/security.rs::retry_after_accepts_only_one_bounded_delta",
+  "crates/laravel-rust-twilio/tests/adapter.rs::transport_sanitizes_errors_and_rejects_ambiguous_retry_after",
   "conformance/fixtures/messages.json#client:error:http-400-code-21211",
   "conformance/fixtures/messages.json#client:error:http-401-code-20003",
   "conformance/fixtures/messages.json#client:error:http-429-code-20429",
@@ -180,10 +195,10 @@ tests = [
 
 [[ability]]
 id = "client.communication_and_security"
-upstream = "Transport failures, 3xx redirect rejection, 1 MiB response cap, and fail-closed credential redaction"
+upstream = "Transport failures, 3xx redirect rejection, 1 MiB response cap, HTTP-status fallback code on non-Twilio 5xx, and fail-closed credential redaction"
 status = "diverged"
 core = false
-reason = "Rust replaces the PHP Twilio SDK HTTP client with a no-redirect, bounded-response transport that filters peer and transport error text through a fixed allowlist (`WITHHELD_DESCRIPTION`) and redacts Basic Auth credentials from Debug and errors."
+reason = "Rust replaces the PHP Twilio SDK HTTP client with a no-redirect, bounded-response transport that filters peer and transport error text through a fixed allowlist (falling back to `WITHHELD_DESCRIPTION`), redacts Basic Auth credentials from Debug and errors, and sets `Error::twilio_code()` to `None` when a 4xx/5xx body has no Twilio numeric `code` (whereas PHP's `RestException` falls back to the HTTP status code)."
 tests = [
   "crates/laravel-rust-twilio-core/tests/security.rs::sid_is_one_strict_path_segment",
   "crates/laravel-rust-twilio-core/tests/security.rs::credentials_are_redacted_and_zeroizing",
@@ -204,17 +219,18 @@ tests = [
 
 [[ability]]
 id = "channel.disabled"
-upstream = "TwilioChannel::send() returning without HTTP call or event when enabled=false"
+upstream = "TwilioChannel::send() returning without HTTP call or NotificationFailed event when enabled=false"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_reports_local_errors_and_applies_wildcard_after_dispatch",
   "conformance/fixtures/channel.json#channel:disabled-skips",
 ]
 
 [[ability]]
 id = "channel.routing"
-upstream = "TwilioChannel recipient resolution and alphanumeric sender capability flag"
+upstream = "TwilioChannel forwarding typed recipient route and alphanumeric sender capability flag"
 status = "covered"
 core = true
 tests = [
@@ -255,17 +271,19 @@ tests = [
   "conformance/fixtures/channel.json#channel:error:wildcard-ignored-suppressed",
   "conformance/fixtures/channel.json#channel:error:non-ignored-rethrown",
   "crates/laravel-rust-twilio/tests/adapter.rs::channel_reports_local_errors_and_applies_wildcard_after_dispatch",
+  "crates/laravel-rust-twilio/tests/adapter.rs::notification_failed_listener_receives_dispatched_event",
 ]
 
 [[ability]]
 id = "channel.framework_adaptation"
-upstream = "PHP resolves routeNotificationFor(TwilioChannel::class)/'twilio'/phone_number dynamically, inspects runtime class/canReceiveAlphanumericSender(), and returns CallInstance|MessageInstance|null"
+upstream = "PHP resolves routeNotificationFor(TwilioChannel::class)/'twilio'/phone_number dynamically, checks enabled before building message, rejects invalidMessageObject at runtime, publishes PHP config, binds a deferrable provider, and returns CallInstance|MessageInstance|null"
 status = "diverged"
 core = false
-reason = "Laravel for Rust registers a typed `twilio` channel and a Twilio singleton. The application resolves the recipient and sender capability in `Receives::route` and returns a `TwilioRoute`. Message builders and strings convert into `TwilioMessage`. The channel returns `laravel::Result<()>`."
+reason = "Laravel for Rust declares `twilio` via `#[notification::channel]`, discovers `TwilioConfig` and binds `Twilio` as a container singleton (no PHP config publishing or deferrable provider), owns recipient precedence inside `Receives::route` returning a typed `TwilioRoute`, enforces message types at compile time via `TwilioMessage` (eliminating PHP's `invalidMessageObject`), runs the framework message builder before `TwilioChannel::send` checks `enabled`, returns `laravel::Result<()>` from `TwilioChannel::send()`, and applies `enabled=false` (`SendResponse::skipped()`) and blank-recipient validation (`Error::InvalidReceiver`) on direct `Twilio::send_message()`."
 tests = [
   "crates/laravel-rust-twilio/tests/adapter.rs::channel_matches_php_fixtures",
   "crates/laravel-rust-twilio/tests/adapter.rs::typed_route_and_message_round_trip_for_queued_notifications",
+  "crates/laravel-rust-twilio/tests/adapter.rs::channel_reports_local_errors_and_applies_wildcard_after_dispatch",
 ]
 
 [[ability]]

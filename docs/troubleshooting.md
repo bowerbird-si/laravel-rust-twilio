@@ -21,7 +21,7 @@ Diagnose common errors from `TwilioConfig`, `TwilioServiceProvider`, `TwilioChan
 
 ### `Error::Communication` on 3xx or network failures
 
-- **Cause:** The configured endpoint returned a 3xx redirect (rejected by `Client` to prevent forwarding Basic Auth credentials), timed out, or failed TCP/TLS connection.
+- **Cause:** `TwilioTransport` disabled redirect following and returned a 3xx response that `Client` rejected with `Error::Communication`, or the request timed out or failed TCP/TLS connection.
 - **Fix:** Point `TWILIO_BASE_URI` directly at `https://api.twilio.com` (or your direct local loopback test listener) without redirectors, and adjust `TWILIO_TIMEOUT` / `TWILIO_CONNECT_TIMEOUT` if needed.
 
 ### `Error::ResponseTooLarge`
@@ -33,9 +33,9 @@ Diagnose common errors from `TwilioConfig`, `TwilioServiceProvider`, `TwilioChan
 
 - **Cause:** `TwilioServiceProvider::boot()` detected invalid configuration:
   - `ConfigError::MissingCredentials` — `APP_ENV=production` and `TWILIO_ENABLED=true` with no credentials set.
-  - `ConfigError::IncompleteCredentials` — partial credentials (for example `TWILIO_ACCOUNT_SID` without `TWILIO_AUTH_TOKEN` or `TWILIO_USERNAME`+`TWILIO_PASSWORD`).
+  - `ConfigError::IncompleteCredentials` — partial credentials with no usable authentication mode (for example `TWILIO_ACCOUNT_SID` without `TWILIO_AUTH_TOKEN` or `TWILIO_USERNAME`+`TWILIO_PASSWORD`).
   - `ConfigError::AccountSid` — `TWILIO_ACCOUNT_SID` is not `AC` followed by 32 ASCII hex digits.
-  - `ConfigError::Credentials` — empty, control-character, or colon-containing username/secret value.
+  - `ConfigError::Credentials` — empty or control-character authentication value, or a Basic Auth `TWILIO_USERNAME` containing `:` (passwords and auth tokens may contain `:`).
   - `ConfigError::Endpoint` — `TWILIO_BASE_URI` is not `https://` or numeric loopback `http://`, or contains userinfo, query, fragment, or dot path segments.
   - `ConfigError::Timeout` — `TWILIO_TIMEOUT` or `TWILIO_CONNECT_TIMEOUT` is zero.
 - **Fix:** Correct the named environment variable. Error messages intentionally omit secret and URL values.

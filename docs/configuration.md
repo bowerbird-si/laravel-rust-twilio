@@ -6,7 +6,7 @@ Configure Twilio authentication modes, default senders, `debug_to` overrides, UR
 
 | Variable | Config field | Default | Purpose |
 | --- | --- | --- | --- |
-| `TWILIO_ENABLED` | `enabled` | `true` | Enables or disables delivery globally. |
+| `TWILIO_ENABLED` | `enabled` | `true` | Enables or disables delivery through `TwilioChannel` and `Twilio::send_message` (direct `Twilio::client()?.send(...)` bypasses this flag and fakes). |
 | `TWILIO_ACCOUNT_SID` | `account_sid` | `None` | Twilio Account SID (`AC` followed by 32 ASCII hex digits). |
 | `TWILIO_AUTH_TOKEN` | `auth_token` | `None` | Account Auth Token for Basic Auth (used when API Key fields are unset). |
 | `TWILIO_USERNAME` | `username` | `None` | API Key SID (`SK...`) for API Key Basic Auth (takes precedence over `auth_token`). |
@@ -14,7 +14,7 @@ Configure Twilio authentication modes, default senders, `debug_to` overrides, UR
 | `TWILIO_FROM` | `from` | `None` | Default sender phone number or `whatsapp:` address. |
 | `TWILIO_ALPHA_SENDER` | `alphanumeric_sender` | `None` | Default alphanumeric sender override when route opts in. |
 | `TWILIO_SMS_SERVICE_SID` | `sms_service_sid` | `None` | Default Messaging Service SID (`MG...`) for SMS-family messages. |
-| `TWILIO_DEBUG_TO` | `debug_to` | `None` | Redirects all recipients to one synthetic/staging destination. |
+| `TWILIO_DEBUG_TO` | `debug_to` | `None` | Redirects recipients to one verified synthetic/staging destination (empty string or `"0"` falls back to the original recipient on SMS-family sends, matching PHP). |
 | `TWILIO_SHORTEN_URLS` | `shorten_urls` | `false` | Emits `ShortenUrls=true` on `/Messages.json` requests. |
 | `TWILIO_IGNORED_ERROR_CODES` | `ignored_error_codes` | `21608,21211,21614,21408` | Comma-separated Twilio error codes or `*` suppressed after dispatching `NotificationFailed`. |
 | `TWILIO_BASE_URI` | `base_uri` | `https://api.twilio.com` | Base API URI (`https://` or numeric loopback `http://`). |
@@ -26,8 +26,8 @@ Configure Twilio authentication modes, default senders, `debug_to` overrides, UR
 `TwilioConfig::credentials()` mirrors PHP's `TwilioProvider`:
 
 1. When `account_sid`, `username`, and `password` are all set, API Key Basic Auth (`username:password`) is selected even if `auth_token` is also present.
-2. Otherwise, when `account_sid` and `auth_token` are set, Auth Token Basic Auth (`account_sid:auth_token`) is selected.
-3. If none of the four fields are set, `credentials()` returns `Ok(None)`. Partial or malformed values return `ConfigError::IncompleteCredentials`, `ConfigError::AccountSid`, or `ConfigError::Credentials`.
+2. Otherwise, when `account_sid` and `auth_token` are set, Auth Token Basic Auth (`account_sid:auth_token`) is selected (even if only one of `username` or `password` is also present, provided that partial value is itself well-formed).
+3. If none of the four fields are set, `credentials()` returns `Ok(None)`. Incomplete combinations with no usable auth mode return `ConfigError::IncompleteCredentials`; malformed values return `ConfigError::AccountSid` or `ConfigError::Credentials`.
 
 ## Programmatic configuration
 

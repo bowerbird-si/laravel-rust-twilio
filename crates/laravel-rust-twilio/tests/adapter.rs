@@ -761,3 +761,67 @@ fn typed_route_and_message_round_trip_for_queued_notifications() {
         );
     }
 }
+
+#[test]
+fn route_and_target_debug_redact_recipient() {
+    let route = TwilioRoute::to(TO).with_alphanumeric_sender(true);
+    let target = TwilioTarget::new(TO).with_alphanumeric_sender(true);
+    let rendered = format!("{route:?} {target:?}");
+    assert!(!rendered.contains(TO));
+    assert!(rendered.contains("has_recipient: true"));
+    assert!(rendered.contains("alphanumeric_sender: true"));
+}
+
+#[tokio::test]
+async fn nested_fake_guards_keep_interception_active_until_outer_drops() {
+    let app = app("testing", &[("TWILIO_FROM", FROM)]).try_create().unwrap();
+    let service = app.resolve::<Twilio>().await;
+    let outer = testing::fake_for(&service);
+    {
+        let inner = testing::fake_for(&service);
+        service.send_message("Inner", TO, false).await.unwrap();
+        inner.assert_sent_count(1);
+        outer.assert_nothing_sent();
+    }
+    // Dropping `inner` restores `outer` rather than exposing the live client.
+    service.send_message("Outer", TO, false).await.unwrap();
+    outer.assert_sent_count(1);
+    drop(outer);
+
+    let err = service.send_message("Live", TO, false).await.unwrap_err();
+    assert_eq!(err.downcast_ref::<Error>(), Some(&Error::MissingConfig));
+}
+
+#[tokio::test]
+async fn notification_failed_listener_receives_dispatched_event() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let observed = Arc::new(AtomicUsize::new(0));
+    let observed_for_listener = Arc::clone(&observed);
+    let app = app("testing", &[("TWILIO_IGNORED_ERROR_CODES", "*")])
+        .with_events(move |events, _| {
+            let counter = Arc::clone(&observed_for_listener);
+            events.listen(move |failed: laravel::event::Event<NotificationFailed>| {
+                let counter = Arc::clone(&counter);
+                async move {
+                    if failed.error == Error::InvalidReceiver {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+            });
+        })
+        .try_create()
+        .unwrap();
+    let _fake = testing::fake(&app).await.unwrap();
+    app.scope(async || {
+        notification::to(&TwilioTarget::missing())
+            .send(Sms("Missing recipient".to_owned()))
+            .await
+            .unwrap();
+    })
+    .await;
+    assert_eq!(observed.load(Ordering::SeqCst), 1);
+}

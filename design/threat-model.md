@@ -7,9 +7,11 @@ headers, response bodies, and transport diagnostics may contain sensitive or att
 
 The account SID must be `AC` followed by 32 ASCII hex digits. It identifies the account in the REST
 path. Account SID and Auth Token are one authentication mode. API Key SID and Secret take precedence
-when supplied together with the account SID. The API key username excludes colons, the Basic Auth
-separator. Secret strings and the buffers used for raw and encoded Basic Auth credentials are
-zeroized on drop. This does not erase caller, allocator, HTTP stack, or operating system copies.
+when supplied together with the account SID. `AuthCredentials` keeps its internal representation
+opaque so callers cannot mutate a validated API key username after construction, and the API key
+username excludes colons (the Basic Auth separator). Secret strings and the buffers owned by this
+package for raw and slice-encoded Basic Auth credentials are zeroized on drop. This does not erase
+caller, allocator, HTTP stack, or operating system copies.
 
 Basic Auth grants access to the configured endpoint. Deployments should source it from trusted
 configuration. HTTPS is required except for literal numeric loopback addresses used by local
