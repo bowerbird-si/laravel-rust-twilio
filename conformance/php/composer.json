@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-twilio-conformance",
+    "description": "The PHP oracle for laravel-rust-twilio's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "laravel-notification-channels/twilio": "4.2.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
