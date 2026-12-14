@@ -8,7 +8,7 @@ Use this crate directly when you want Twilio message builders, validated `Accoun
 
 ```toml
 [dependencies]
-laravel-rust-twilio-core = { git = "https://github.com/bowerbird-si/laravel-rust-twilio" }
+laravel-rust-twilio-core = "0.1"
 ```
 
 ```rust

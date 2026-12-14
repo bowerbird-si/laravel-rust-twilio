@@ -14,14 +14,14 @@ Add the crate to `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-twilio = { git = "https://github.com/bowerbird-si/laravel-rust-twilio" }
+laravel-rust-twilio = "0.1"
 ```
 
 For framework-free message builders and REST client:
 
 ```toml
 [dependencies]
-laravel-rust-twilio-core = { git = "https://github.com/bowerbird-si/laravel-rust-twilio" }
+laravel-rust-twilio-core = "0.1"
 ```
 
 ## Register the service provider

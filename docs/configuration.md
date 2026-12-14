@@ -8,9 +8,9 @@ Configure Twilio authentication modes, default senders, `debug_to` overrides, UR
 | --- | --- | --- | --- |
 | `TWILIO_ENABLED` | `enabled` | `true` | Enables or disables delivery through `TwilioChannel` and `Twilio::send_message` (direct `Twilio::client()?.send(...)` bypasses this flag and fakes). |
 | `TWILIO_ACCOUNT_SID` | `account_sid` | `None` | Twilio Account SID (`AC` followed by 32 ASCII hex digits). |
-| `TWILIO_AUTH_TOKEN` | `auth_token` | `None` | Account Auth Token for Basic Auth (used when API Key fields are unset). |
-| `TWILIO_USERNAME` | `username` | `None` | API Key SID (`SK...`) for API Key Basic Auth (takes precedence over `auth_token`). |
-| `TWILIO_PASSWORD` | `password` | `None` | API Key Secret paired with `TWILIO_USERNAME`. |
+| `TWILIO_AUTH_TOKEN` | `auth_token` | `None` | Account Auth Token for Basic Auth (used unless a complete API Key pair is set; still works if only one well-formed API Key field is set). |
+| `TWILIO_USERNAME` | `username` | `None` | API Key SID (`SK...`) for API Key Basic Auth (takes precedence over `auth_token` when paired with `TWILIO_PASSWORD`). |
+| `TWILIO_PASSWORD` | `password` | `None` | API Key Secret paired with `TWILIO_USERNAME` to enable API Key Basic Auth. |
 | `TWILIO_FROM` | `from` | `None` | Default sender phone number or `whatsapp:` address. |
 | `TWILIO_ALPHA_SENDER` | `alphanumeric_sender` | `None` | Default alphanumeric sender override when route opts in. |
 | `TWILIO_SMS_SERVICE_SID` | `sms_service_sid` | `None` | Default Messaging Service SID (`MG...`) for SMS-family messages. |
