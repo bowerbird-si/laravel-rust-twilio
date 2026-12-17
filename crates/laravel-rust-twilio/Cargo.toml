@@ -16,7 +16,7 @@ authors.workspace = true
 
 [dependencies]
 laravel-rust.workspace = true
-laravel-rust-twilio-core = { path = "../laravel-rust-twilio-core", version = "0.1.0" }
+laravel-rust-twilio-core = { path = "../laravel-rust-twilio-core", version = "0.2.0" }
 rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

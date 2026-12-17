@@ -5,7 +5,7 @@ Install `laravel-rust-twilio`, register `TwilioServiceProvider`, configure crede
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024).
-- A Laravel for Rust 0.3 application (or use `laravel-rust-twilio-core` standalone without the framework).
+- A Laravel for Rust 0.4 application (or use `laravel-rust-twilio-core` standalone without the framework).
 - A Twilio Account SID with either an Auth Token or an API Key SID and Secret for live delivery.
 
 ## Installation
@@ -14,14 +14,14 @@ Add the crate to `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-twilio = "0.1"
+laravel-rust-twilio = "0.2"
 ```
 
 For framework-free message builders and REST client:
 
 ```toml
 [dependencies]
-laravel-rust-twilio-core = "0.1"
+laravel-rust-twilio-core = "0.2"
 ```
 
 ## Register the service provider
