@@ -1,6 +1,6 @@
 tagline = "Rust port of laravel-notification-channels/twilio: Twilio SMS, MMS, Content Template, and voice call channel"
 lead = "Send Twilio SMS, MMS, WhatsApp Content Template, and programmable voice call notifications from Laravel for Rust. Supports Auth Token and API Key Basic Auth, alphanumeric senders, debug_to overrides, NotificationFailed events with ignored Twilio error codes, and testing::fake(), verified against 30 PHP 8.5 fixtures."
-install = 'laravel-rust-twilio = "0.2"'
+install = 'laravel-rust-twilio = "0.3"'
 
 [[feature]]
 title = "SMS, MMS, Content Templates, and voice"
@@ -19,7 +19,7 @@ title = "No-redirect HTTP transport"
 text = "Dedicated reqwest transport disables redirects and retries, caps responses at 1 MiB, and bypasses proxies on loopback; Client rejects 3xx replies and filters peer errors."
 
 [[feature]]
-title = "Laravel for Rust 0.4 channel"
+title = "Laravel for Rust 0.5 channel"
 text = "Ships TwilioServiceProvider, TwilioConfig, TwilioChannel, TwilioTarget, boot credential validation, and APP_ENV=testing fake assertions."
 
 [[feature]]
