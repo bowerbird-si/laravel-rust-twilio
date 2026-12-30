@@ -79,6 +79,7 @@ upstream = "TwilioConfig::getDebugTo() overriding recipient phone number for SMS
 status = "covered"
 core = true
 tests = [
+  "crates/laravel-rust-twilio-core/tests/conformance.rs::repeated_values_and_empty_debug_destination",
   "crates/laravel-rust-twilio-core/tests/conformance.rs::messages_match_php",
   "conformance/fixtures/messages.json#sms:debug-to-override",
   "conformance/fixtures/messages.json#call:url-setter-and-debug-to",

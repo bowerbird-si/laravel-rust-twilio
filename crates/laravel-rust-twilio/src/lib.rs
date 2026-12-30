@@ -37,3 +37,20 @@ mod tests {
         assert_eq!(super::version(), env!("CARGO_PKG_VERSION"));
     }
 }
+
+// Compile each guide separately so failures point to the source file.
+#[cfg(doctest)]
+mod guide_examples {
+    #[doc = include_str!("../../../docs/configuration.md")]
+    mod configuration {}
+    #[doc = include_str!("../../../docs/cookbook.md")]
+    mod cookbook {}
+    #[doc = include_str!("../../../docs/getting-started.md")]
+    mod getting_started {}
+    #[doc = include_str!("../../../docs/messages.md")]
+    mod messages {}
+    #[doc = include_str!("../../../docs/migrating-from-php.md")]
+    mod migrating_from_php {}
+    #[doc = include_str!("../../../docs/testing.md")]
+    mod testing {}
+}

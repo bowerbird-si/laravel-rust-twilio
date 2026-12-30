@@ -92,14 +92,14 @@ async fn record_failure(failed: Event<NotificationFailed>) {
 }
 
 fn configure_failure_listener() -> laravel::Result<Application> {
-    Application::configure()
+    Ok(Application::configure()
         .with_providers(|providers| {
             providers.add(TwilioServiceProvider::new());
         })
         .with_events(|events, _| {
             events.listen(record_failure);
         })
-        .try_create()
+        .try_create()?)
 }
 ```
 

@@ -321,6 +321,16 @@ async fn diagnostics_fail_closed() {
             matches!(decode_response(response, &[]), Err(Error::Api { code: None, description, .. }) if description == WITHHELD_DESCRIPTION)
         );
     }
+    for nested in [json!({"value": 20003}), json!(["Authenticate"])] {
+        let response = reply(
+            400,
+            serde_json::to_vec(&json!({"code": nested, "message": nested})).unwrap(),
+        );
+        assert!(matches!(
+            decode_response(response, &[]),
+            Err(Error::Api { code: None, description, .. }) if description == WITHHELD_DESCRIPTION
+        ));
+    }
     let ambiguous = reply(
         401,
         br#"{"code":20003,"code":21211,"message":"Authenticate"}"#.to_vec(),
